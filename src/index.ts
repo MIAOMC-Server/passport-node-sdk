@@ -42,7 +42,7 @@ export class MIAOMCPassport {
     }
 
     private standardizeConfig(config: MIAOMCPassportConfig): MIAOMCPassportConfig {
-        const rawBaseUrl = config.baseUrl || 'https://passport.miaomc.com/api/v1'
+        const rawBaseUrl = config.baseUrl || 'https://passport.miaomc.cn/api/v1'
         const standardizedConfig: MIAOMCPassportConfig = {
             appId: config.appId,
             appSecret: config.appSecret,
