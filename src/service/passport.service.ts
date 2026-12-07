@@ -76,15 +76,21 @@ export class PassportService {
     async requireIntrospect<TClaim extends OAuthRequireClaimType>(
         options: OAuthIntrospectRequireOptions<TClaim>
     ): Promise<PassportApiResponse<OAuthIntrospectRequireResponseMap[TClaim]>> {
+        const introspectToken = options.introspectToken?.trim() || undefined
+        const subjectId = options.subjectId?.trim() || undefined
+
+        if (!introspectToken && !subjectId) {
+            throw new Error('requireIntrospect requires a non-empty introspectToken or subjectId')
+        }
+
         const body: { required: TClaim; subjectId?: string } = {
             required: options.required
         }
 
-        if (options.subjectId && options.subjectId.trim()) {
-            body.subjectId = options.subjectId.trim()
+        // 服务端在携带 x-miaomc-introspect Header 时会优先使用 Token 并忽略 Body subjectId
+        if (!introspectToken && subjectId) {
+            body.subjectId = subjectId
         }
-
-        const introspectToken = options.introspectToken?.trim() || undefined
 
         return this.requestService.sendRequest<OAuthIntrospectRequireResponseMap[TClaim]>(
             'POST',

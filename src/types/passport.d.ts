@@ -154,10 +154,9 @@ export type OAuthIntrospectRequireResponseMap = {
     real_id: OAuthIntrospectRequireRealIdResponse
 }
 
-export type OAuthIntrospectRequireResponse = {
-    email?: string
-    real_id?: string
-}
+export type OAuthIntrospectRequireResponse =
+    | OAuthIntrospectRequireEmailResponse
+    | OAuthIntrospectRequireRealIdResponse
 
 // ─── Introspect Rotate (GET /oauth/introspect/rotate) ────────────
 

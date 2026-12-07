@@ -23,7 +23,7 @@ const passport = new MIAOMCPassport({
 
 // 1. 生成 Ticket，获取授权跳转地址（redirectUrl 需在应用 callback_urls 白名单中）
 const { data: ticketInfo } = await passport.generateTicket('https://your-app.com/callback')
-// 请将用户重定向到 ticketInfo.redirect_to 进行授权
+// 请将用户重定向到 ticketInfo!.redirect_to 进行授权
 // 授权完成后，Passport 会以 GET 形式带上 passport-ticket 参数重定向到回调地址
 
 // 2. 用户授权回调后，用回调中的 ticket 兑换 Introspect Token
@@ -339,7 +339,7 @@ sequenceDiagram
 
 | passport-server 版本 | 兼容性 | 说明 |
 | -------------------- | ------ | ---- |
-| v1.0.1 – v1.0.3 | ❌（请使用 SDK v1.0.x） | 旧版 `/app/*` 路由协议，不兼容本分支的 `/oauth/*` 契约 |
+| v1.0.1 – v1.0.3 | ❌（请使用 SDK v1.0.x） | 旧版 `/app/*` 路由协议，不兼容当前版本（v1.1.0+）的 `/oauth/*` 契约 |
 | v1.1.0+ | ✅ | 支持 `/oauth/*` 新路由、User/Profile 双主体、`POST /oauth/introspect/require` 与 `GET /oauth/introspect/rotate` |
 
 > **v1.0.3 起**，`ticket/generate` 会校验 `redirect_url` 是否命中应用注册的**回调白名单（callback_urls）**，且应用必须至少注册一条回调地址；未命中将返回 400。
