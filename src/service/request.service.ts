@@ -42,7 +42,7 @@ export class RequestService {
             introspectToken?: string
         }
     ): Promise<PassportApiResponse<T>> {
-        let finalUrl = this.PassportConfig.baseUrl
+        let finalUrl = (this.PassportConfig.baseUrl || '').replace(/\/+$/, '')
         if (url.startsWith('/')) finalUrl += url
         else finalUrl += `/${url}`
 
@@ -52,18 +52,24 @@ export class RequestService {
             finalUrl += `?${params.toString()}`
         }
 
-        // 生成签名和请求头
+        // 生成签名和请求头（确保签名用的 rawBody 与实际发送的 HTTP 请求体完全一致）
         const nonce = randomUUID()
         const expiredAt = Math.floor(Date.now() / 1000) + expiresSeconds
 
-        const bodyBuffer = Buffer.from(options?.body ? JSON.stringify(options.body) : '')
+        const hasBody = method === 'POST' && options?.body !== undefined
+        const rawBody = hasBody ? JSON.stringify(options.body) : ''
+        const bodyBuffer = Buffer.from(rawBody, 'utf-8')
         const signature = this.signatureService.generateSignature(bodyBuffer, nonce, expiredAt)
 
-        const requestHeaders: Record<string, string | number> = {
+        const requestHeaders: Record<string, string> = {
             [this.appIdHeader]: this.PassportConfig.appId,
             [this.appNonceHeader]: nonce,
             [this.appSignatureHeader]: signature,
-            [this.appSignatureExpiresHeader]: expiredAt
+            [this.appSignatureExpiresHeader]: String(expiredAt)
+        }
+
+        if (hasBody) {
+            requestHeaders['Content-Type'] = 'application/json'
         }
 
         // 是否包含 introspect token
@@ -75,7 +81,7 @@ export class RequestService {
             headers: requestHeaders,
             method,
             url: finalUrl,
-            data: method === 'POST' ? options?.body : undefined
+            data: hasBody ? rawBody : undefined
         })
 
         return response.data

@@ -1,13 +1,34 @@
 import type {
+    AppScope,
+    IntrospectData,
+    IntrospectMetaData,
+    IntrospectProfileRequiredData,
+    IntrospectRequiredData,
+    IntrospectUserRequiredData,
     MIAOMCPassportConfig,
+    OAuthIntrospectRedeemResponse,
+    OAuthIntrospectRequireEmailResponse,
+    OAuthIntrospectRequireIdentifier,
+    OAuthIntrospectRequireOptions,
+    OAuthIntrospectRequireRealIdResponse,
+    OAuthIntrospectRequireResponse,
+    OAuthIntrospectRequireResponseMap,
+    OAuthIntrospectRotateResponse,
+    OAuthRequireClaimType,
+    OAuthSubjectType,
+    OAuthTicketGenerateResponse,
+    OAuthTicketRedeemResponse,
     PassportApiResponse,
-    AppGenerateTicketResponse,
-    AppTicketData,
-    AppRedeemTicketResponse,
-    AppIntrospectData,
-    AppIntrospectRedeemResponse,
-    AppIntrospectRotateResponse,
-    AppPairwiseResolveEmailResponse
+    PlayerRole,
+    ProfileStatus,
+    RequiredProfileBasicData,
+    RequiredProfileFullData,
+    RequiredUserBasicData,
+    RequiredUserFullData,
+    RequiredUserProfileItem,
+    RequiredUserProfilePlayer,
+    UserGlobalRole,
+    UserStatus
 } from './types/passport'
 import { PassportService } from './service/passport.service'
 
@@ -21,10 +42,11 @@ export class MIAOMCPassport {
     }
 
     private standardizeConfig(config: MIAOMCPassportConfig): MIAOMCPassportConfig {
+        const rawBaseUrl = config.baseUrl || 'https://passport.miaomc.cn/api/v1'
         const standardizedConfig: MIAOMCPassportConfig = {
             appId: config.appId,
             appSecret: config.appSecret,
-            baseUrl: config.baseUrl || 'https://passport.miaomc.cn/api/v1',
+            baseUrl: rawBaseUrl.replace(/\/+$/, ''),
             advancedConfig: {
                 authorizationHeader: {
                     appIdHeader: config.advancedConfig?.authorizationHeader?.appIdHeader || 'x-miaomc-app-id',
@@ -46,18 +68,18 @@ export class MIAOMCPassport {
     // ─── Ticket ──────────────────────────────────────────────────
 
     /**
-     * 生成 App Ticket
-     * @param redirectUrl - 授权成功后的回调地址
-     * @returns ticket 和 redirectTo（Passport 授权页地址）
+     * 生成临时 OAuth Ticket
+     * @param redirectUrl - 授权成功后的回调地址（必须匹配应用注册的 callbackUrls 之一）
+     * @returns ticket 和 redirect_to（Passport 授权页地址）
      */
     async generateTicket(redirectUrl: string) {
         return this.passportService.generateTicket(redirectUrl)
     }
 
     /**
-     * 兑换 App Ticket
+     * 兑换 OAuth Ticket 为 Introspect Token
      * @param ticket - 从授权回调中获取的 ticket
-     * @returns ticketData（包含 appId、userId、profileId、introspectToken 等）
+     * @returns introspect_token
      */
     async redeemTicket(ticket: string) {
         return this.passportService.redeemTicket(ticket)
@@ -66,12 +88,22 @@ export class MIAOMCPassport {
     // ─── Introspect ──────────────────────────────────────────────
 
     /**
-     * 验证 Introspect Token 有效性
+     * 验证 Introspect Token 有效性，获取主体信息及按 Scope 裁剪后的 required_data
      * @param introspectToken - Introspect Token
      * @returns introspect_data 和 required_data
      */
-    async redeemIntrospect(introspectToken: string) {
-        return this.passportService.redeemIntrospect(introspectToken)
+    async redeemIntrospect<TRequired extends IntrospectRequiredData = IntrospectRequiredData>(introspectToken: string) {
+        return this.passportService.redeemIntrospect<TRequired>(introspectToken)
+    }
+
+    /**
+     * 按需提取敏感扩展声明（email 或 real_id）
+     * 支持通过 introspectToken（Header，优先）或 subjectId（Body）指定主体
+     * @param options - 请求选项（required 以及 introspectToken / subjectId）
+     * @returns 对应的敏感声明数据（{ email } 或 { real_id }）
+     */
+    async requireIntrospect<TClaim extends OAuthRequireClaimType>(options: OAuthIntrospectRequireOptions<TClaim>) {
+        return this.passportService.requireIntrospect(options)
     }
 
     /**
@@ -83,15 +115,24 @@ export class MIAOMCPassport {
         return this.passportService.rotateIntrospect(introspectToken)
     }
 
-    // ─── Pairwise ────────────────────────────────────────────────
+    // ─── Sensitive Claims Shortcuts ──────────────────────────────
 
     /**
-     * 通过 Pairwise ID 解析真实邮箱
-     * @param pairwiseId - Pairwise 标识 ID（即 Introspect Token 中返回的 profileId）
+     * 快捷方法：提取用户真实邮箱（需要 passport:identity:email Scope）
+     * @param identifier - 主体 subjectId 字符串，或包含 introspectToken / subjectId 的对象
      * @returns 解析后的真实邮箱地址
      */
-    async resolveEmail(pairwiseId: string) {
-        return this.passportService.resolveEmail(pairwiseId)
+    async resolveEmail(identifier: string | OAuthIntrospectRequireIdentifier) {
+        return this.passportService.resolveEmail(identifier)
+    }
+
+    /**
+     * 快捷方法：解析主体真实原始 ID（需要 passport:identity:real_id Scope）
+     * @param identifier - 主体 subjectId 字符串，或包含 introspectToken / subjectId 的对象
+     * @returns 解析后的主体真实原始 ID
+     */
+    async resolveRealId(identifier: string | OAuthIntrospectRequireIdentifier) {
+        return this.passportService.resolveRealId(identifier)
     }
 }
 
@@ -99,11 +140,32 @@ export class MIAOMCPassport {
 export type {
     MIAOMCPassportConfig,
     PassportApiResponse,
-    AppGenerateTicketResponse,
-    AppTicketData,
-    AppRedeemTicketResponse,
-    AppIntrospectData,
-    AppIntrospectRedeemResponse,
-    AppIntrospectRotateResponse,
-    AppPairwiseResolveEmailResponse
+    OAuthSubjectType,
+    UserStatus,
+    ProfileStatus,
+    UserGlobalRole,
+    PlayerRole,
+    AppScope,
+    OAuthRequireClaimType,
+    OAuthTicketGenerateResponse,
+    OAuthTicketRedeemResponse,
+    IntrospectMetaData,
+    RequiredUserBasicData,
+    RequiredUserProfilePlayer,
+    RequiredUserProfileItem,
+    RequiredUserFullData,
+    RequiredProfileBasicData,
+    RequiredProfileFullData,
+    IntrospectUserRequiredData,
+    IntrospectProfileRequiredData,
+    IntrospectRequiredData,
+    IntrospectData,
+    OAuthIntrospectRedeemResponse,
+    OAuthIntrospectRequireIdentifier,
+    OAuthIntrospectRequireOptions,
+    OAuthIntrospectRequireEmailResponse,
+    OAuthIntrospectRequireRealIdResponse,
+    OAuthIntrospectRequireResponseMap,
+    OAuthIntrospectRequireResponse,
+    OAuthIntrospectRotateResponse
 }
