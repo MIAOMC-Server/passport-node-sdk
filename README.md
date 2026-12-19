@@ -177,6 +177,7 @@ const result = await passport.redeemIntrospect(introspectToken)
     data: {
         introspect_data: {
             app_id: string,
+            app_scope: AppScope[],           // 应用归一化后的最终 Scope 列表
             subject_type: 'user' | 'profile', // 主体类型（用户级 / 档案级）
             subject_id: string,               // 主体 ID（开启 pairwise 时为匿名 ID）
             subject_name: string,             // 主体名称（显示名或玩家名）
