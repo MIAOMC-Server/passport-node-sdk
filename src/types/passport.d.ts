@@ -116,6 +116,7 @@ export type IntrospectRequiredData = IntrospectUserRequiredData | IntrospectProf
 
 export type IntrospectData<TRequired extends IntrospectRequiredData = IntrospectRequiredData> = {
     app_id: string
+    app_scope: AppScope[]
     subject_type: OAuthSubjectType
     subject_id: string
     subject_name: string
